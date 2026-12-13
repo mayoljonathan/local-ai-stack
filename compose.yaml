@@ -1,0 +1,30 @@
+name: local-ai-stack
+include:
+  - monitoring/compose.yaml
+
+services:
+  open-webui:
+    image: ghcr.io/open-webui/open-webui:main
+    container_name: open-webui
+    restart: unless-stopped
+    ports: ["127.0.0.1:18000:8080"]
+    environment:
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:?Set OLLAMA_BASE_URL in .env}
+      WEBUI_SECRET_KEY: ${WEBUI_SECRET_KEY:?Set WEBUI_SECRET_KEY in .env}
+    volumes:
+      - ./data/open-webui:/app/backend/data
+    networks: [default]
+
+  hardware-mcp:
+    build: ./mcp/hardware-mcp
+    restart: unless-stopped
+    environment:
+      PROMETHEUS_URL: ${PROMETHEUS_URL:?Set PROMETHEUS_URL in .env}
+      COLLECTOR_URL: ${COLLECTOR_URL:?Set COLLECTOR_URL in .env}
+      GRAFANA_URL: ${GRAFANA_URL:?Set GRAFANA_URL in .env}
+      OPEN_WEBUI_URL: ${OPEN_WEBUI_URL:?Set OPEN_WEBUI_URL in .env}
+      HARDWARE_MCP_URL: ${HARDWARE_MCP_URL:?Set HARDWARE_MCP_URL in .env}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:?Set OLLAMA_BASE_URL in .env}
+    networks: [default, monitoring]
+    read_only: true
+    cap_drop: [ALL]

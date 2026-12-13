@@ -1,0 +1,8 @@
+# Native Linux Docker Engine only. Docker Desktop supplies its own host DNS.
+services:
+  open-webui:
+    extra_hosts: ["host.docker.internal:host-gateway"]
+  hardware-mcp:
+    extra_hosts: ["host.docker.internal:host-gateway"]
+  collector:
+    extra_hosts: ["host.docker.internal:host-gateway"]

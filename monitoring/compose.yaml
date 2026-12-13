@@ -1,0 +1,43 @@
+services:
+  collector:
+    image: python:3.13-alpine
+    command: ["python", "-B", "/collector.py"]
+    environment:
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:?Set OLLAMA_BASE_URL in .env}
+    volumes:
+      - ./collector/collector.py:/collector.py:ro
+      - ../data/monitoring:/samples:ro
+    networks: [monitoring]
+
+  prometheus:
+    image: prom/prometheus:latest
+    ports: ["127.0.0.1:18002:9090"]
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - history:/prometheus
+    networks: [monitoring]
+
+  grafana:
+    image: grafana/grafana:latest
+    ports: ["127.0.0.1:18001:3000"]
+    environment:
+      PROMETHEUS_URL: ${PROMETHEUS_URL:?Set PROMETHEUS_URL in .env}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:?Set GRAFANA_PASSWORD in .env}
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /boards/monitor.json
+    volumes:
+      - ./grafana/provisioning/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - ./grafana/provisioning/datasources:/etc/grafana/provisioning/datasources:ro
+      - ./grafana/dashboards:/boards:ro
+      - ui:/var/lib/grafana
+    networks: [monitoring]
+
+networks:
+  monitoring: {}
+
+volumes:
+  history:
+    name: ${HISTORY_VOLUME:-local-ai-stack_history}
+    external: ${EXTERNAL_MONITOR_VOLUMES:-false}
+  ui:
+    name: ${GRAFANA_VOLUME:-local-ai-stack_ui}
+    external: ${EXTERNAL_MONITOR_VOLUMES:-false}
