@@ -1,21 +1,64 @@
 # Architecture
 
-One Compose project loads monitoring services from `monitoring/compose.yaml`. Start it from the repository root so both files use the same environment.
+The stack runs on one computer. Docker Compose manages five containers. Ollama, the hardware sampler and optional Tailscale Serve run on the host. A local browser can use the stack even when Tailscale is disconnected.
+
+## Local and remote access
+
+An authorized device on the tailnet can reach Open WebUI and Grafana over HTTPS. Tailscale Serve terminates HTTPS on the host and forwards each request over HTTP to the matching loopback port. A browser on the host can use those same ports directly.
 
 ```mermaid
-flowchart LR
-    UI[Open WebUI] --> Ollama
-    UI --> MCP[Hardware MCP]
-    MCP --> Ollama
-    MCP --> Prometheus
-    Grafana --> Prometheus
-    Prometheus --> Collector
-    Collector --> Ollama
-    Sampler[Host sampler] --> File[current.json]
-    Collector --> File
+flowchart TB
+    Remote["Phone or laptop on the tailnet"]
+    Remote -->|"HTTPS 18000 or 18001"| Serve
+    subgraph Host["Stack host"]
+        Serve["Tailscale Serve"]
+        Local["Local browser"]
+        Serve --> Web["127.0.0.1:18000"]
+        Serve --> Dash["127.0.0.1:18001"]
+        Local --> Web
+        Local --> Dash
+        Local --> Metrics["127.0.0.1:18002"]
+        Web --> UI["Open WebUI :8080"]
+        Dash --> Grafana["Grafana :3000"]
+        Metrics --> Prom["Prometheus :9090"]
+    end
+    classDef container fill:#e0f2fe,stroke:#0369a1,color:#0c4a6e
+    class UI,Grafana,Prom container
 ```
 
-Open WebUI and MCP share the default network. The collector, Grafana and Prometheus use the monitoring network. MCP joins both to query history and check service health. Only WebUI, Grafana and Prometheus publish ports, all on loopback.
+Both Serve routes are optional. The [Tailscale guide](tailscale.md) covers access policy, sign-in, verification and removal. Compose manages the loopback bindings separately from Serve. Stopping the containers leaves the Serve routes configured.
+
+Prometheus has a local browser endpoint on port `18002`. It has no Serve route. Hardware MCP and the collector have no published host ports. Remote users access their results through WebUI or Grafana. Ollama also has no Serve route.
+
+## Chat and monitoring
+
+Arrows point from the component making a request to the service or file it uses. Blue boxes represent Docker containers. Ollama and the sampler run on the host.
+
+```mermaid
+flowchart TB
+    UI["Open WebUI"] -->|"Chat"| Ollama(["Ollama :11434"])
+    UI -->|"Tool calls"| MCP["Hardware MCP"]
+    MCP -->|"Model status"| Ollama
+    MCP -->|"Hardware queries"| Prom["Prometheus"]
+    Grafana["Grafana"] -->|"Dashboard queries"| Prom
+    Prom -->|"Scrape every 5 s"| Collector["Collector"]
+    Collector -->|"Loaded models"| Ollama
+    Collector -->|"Reads"| Sample[("current.json")]
+    Sampler(["Windows or Unix sampler"]) -->|"Writes"| Sample
+    classDef container fill:#e0f2fe,stroke:#0369a1,color:#0c4a6e
+    class UI,MCP,Prom,Grafana,Collector container
+```
+
+The root `compose.yaml` includes `monitoring/compose.yaml`. Start the project from the repository root so all services use the same `.env`.
+
+| Network      | Members                                      | Purpose                                                                        |
+| ------------ | -------------------------------------------- | ------------------------------------------------------------------------------ |
+| `default`    | Open WebUI, hardware MCP                     | WebUI calls `http://hardware-mcp:18100/mcp` for tools.                         |
+| `monitoring` | Hardware MCP, Grafana, Prometheus, collector | Grafana and MCP query Prometheus. Prometheus scrapes `collector:9108/metrics`. |
+
+Hardware MCP joins both networks. Its health tool also checks WebUI, Grafana, the collector, Prometheus, Ollama and sample freshness. The diagram omits those probes for readability.
+
+Containers reach Ollama at `http://host.docker.internal:11434` by default. Docker Desktop supplies that hostname. The [native Linux setup](installation.md#macos-and-linux) uses `compose.linux.yaml` to map it to the host gateway.
 
 ## Host adapters
 

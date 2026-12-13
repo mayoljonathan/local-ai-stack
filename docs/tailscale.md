@@ -2,6 +2,8 @@
 
 Use [Tailscale Serve](https://tailscale.com/docs/features/tailscale-serve) on the computer running Docker to reach Open WebUI and Grafana from a phone, tablet or laptop. The client connects over HTTPS through your private Tailscale network (tailnet). Serve forwards the request to the local HTTP port.
 
+See the [access diagram](architecture.md#local-and-remote-access) for the path from a remote browser to each container.
+
 ## Connect to an existing installation
 
 On the host, run this in PowerShell or a terminal.
