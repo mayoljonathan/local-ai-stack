@@ -1,5 +1,6 @@
 # Troubleshooting
 
+- **Local access works but remote access fails.** Follow the [Tailscale checks](tailscale.md#troubleshooting) on the host and the remote device.
 - **WebUI is starting.** Check `docker compose ps` and wait for the health check before testing. Use `docker compose logs --tail 50 open-webui` if startup stalls.
 - **Chats appear missing.** Stop the stack and verify the mount points to the original `data/open-webui/` directory and that the original secret is present. Avoid initializing another instance against the same database.
 - **No hardware data.** Check `data/monitoring/current.json`, then [Prometheus targets](http://localhost:18002/targets). On Windows check `.\scripts\Status.ps1` and `data/monitoring/sampler-error.log`. On Unix check the sampler terminal. Allow two scrape intervals after startup.

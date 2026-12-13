@@ -26,6 +26,10 @@ Use [the Unix setup](docs/installation.md#macos-and-linux) to run Compose and th
 | Prometheus   | [Scrape targets](http://localhost:18002/targets)              |
 | Hardware MCP | `http://hardware-mcp:18100/mcp` inside Docker                 |
 
+## Private remote access
+
+Use [Tailscale Serve](docs/tailscale.md) to open WebUI and Grafana from a phone or another computer on your tailnet. The guide covers existing routes, new installations and how to remove access. Docker ports stay bound to loopback.
+
 ## Development
 
 Open the repository root in Cursor or VS Code with the Prettier extension. TypeScript, JSON and JSONC format on save. The Node package and pinned formatter live in `mcp/hardware-mcp`.
